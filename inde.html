@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SafeWalk — Home</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #eef3f7;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+header {
+    width: 100%;
+    background: #007bff;
+    color: white;
+    padding: 18px 0;
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+}
+#instruction {
+    margin-top: 20px;
+    width: 90%;
+    max-width: 400px;
+    background: #ffffff;
+    border: 2px solid #007bff;
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 16px;
+    text-align: center;
+}
+button {
+    width: 80%;
+    max-width: 300px;
+    margin: 15px 0;
+    padding: 18px;
+    font-size: 20px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    color: white;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+.detect { background: #007bff; }
+.nav { background: #28a745; }
+.sos { background: #dc3545; }
+</style>
+
+</head>
+<body>
+
+<header>SafeWalk — Blind Assistance</header>
+
+<div id="instruction">
+    Say "Obstacle Detection", "Navigation", or "SOS".  
+    Or choose a button below.
+</div>
+
+<button class="detect" onclick="selectOption('detect')">Obstacle Detection</button>
+<button class="nav" onclick="selectOption('navigation')">Navigation</button>
+<button class="sos" onclick="selectOption('sos')">SOS</button>
+
+<script>
+/* ---------------------- TTS Function ---------------------- */
+function speak(text) {
+    if (window.TTS) {
+        TTS.speak({ text: text, locale: 'en-US', rate: 0.9 });
+    } else {
+        let u = new SpeechSynthesisUtterance(text);
+        u.rate = 0.9;
+        speechSynthesis.speak(u);
+    }
+}
+
+/* ---------------------- Button Handler ---------------------- */
+function selectOption(type) {
+    if (type === "detect") {
+        speak("Opening obstacle detection");
+        setTimeout(() => window.location.href = "dete.html", 700);
+    }
+    if (type === "navigation") {
+        speak("Opening Google Maps");
+        window.open("https://www.google.com/maps", "_blank");
+    }
+    if (type === "sos") {
+        speak("Calling emergency number");
+        window.location.href = "tel:112";
+    }
+}
+
+/* ---------------------- Voice Commands ---------------------- */
+function startVoice() {
+    if (!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) {
+        speak("Voice recognition not supported on this device.");
+        return;
+    }
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recog = new SR();
+
+    recog.lang = "en-US";
+    recog.interimResults = false;
+    recog.maxAlternatives = 1;
+
+    speak("Welcome to SafeWalk. You can say Obstacle Detection, Navigation, or SOS.");
+
+    recog.onresult = (e) => {
+        const cmd = e.results[0][0].transcript.toLowerCase();
+        console.log("Voice:", cmd);
+
+        if (cmd.includes("obstacle")) selectOption("detect");
+        else if (cmd.includes("navigation") || cmd.includes("map")) selectOption("navigation");
+        else if (cmd.includes("sos") || cmd.includes("help")) selectOption("sos");
+        else speak("Command not recognized. Try again.");
+    };
+
+    recog.onerror = () => speak("Voice command error occurred");
+
+    recog.onend = () => recog.start();
+
+    recog.start();
+}
+
+/* Auto-start voice commands */
+window.onload = startVoice;
+
+</script>
+</body>
+</html>

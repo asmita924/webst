@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Obstacle Detection — SafeWalk</title>
+
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #eef3f7;
+}
+header {
+    width: 100%;
+    background: #007bff;
+    padding: 18px;
+    text-align: center;
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+}
+video {
+    width: 90%;
+    max-width: 480px;
+    margin-top: 15px;
+    border-radius: 12px;
+    border: 3px solid #007bff;
+}
+#status {
+    margin-top: 15px;
+    padding: 12px;
+    background: white;
+    border: 2px solid #007bff;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 480px;
+    text-align: center;
+    font-size: 18px;
+}
+button {
+    margin-top: 20px;
+    padding: 15px 25px;
+    font-size: 18px;
+    border-radius: 12px;
+    border: none;
+    background: #28a745;
+    color: white;
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+</head>
+
+<body>
+
+<header>SafeWalk — Obstacle Detection</header>
+
+<video id="camera" autoplay playsinline muted></video>
+<div id="status">Initializing…</div>
+
+<button onclick="goHome()">Go to Home</button>
+
+<script>
+
+// --- TTS function for web + cordova ---
+function speak(text) {
+    if (window.TTS) {
+        TTS.speak({ text: text, locale: 'en-US', rate: 0.9 });
+    } else {
+        const u = new SpeechSynthesisUtterance(text);
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
+    }
+}
+
+// --- Camera setup ---
+async function startCamera() {
+    const video = document.getElementById("camera");
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" }
+        });
+        video.srcObject = stream;
+        return true;
+    } catch (e) {
+        console.error("Camera error:", e);
+        return false;
+    }
+}
+
+// --- Distance estimation ---
+function estimateDistance(box) {
+    const h = box[3];
+    if (!h) return 0;
+    return 500 / h;
+}
+
+let lastMessage = "";   // NEW: For preventing repeated same voice
+
+async function startDetection() {
+    const video = document.getElementById("camera");
+    const status = document.getElementById("status");
+
+    status.innerText = "Starting camera…";
+    const camOK = await startCamera();
+    if (!camOK) {
+        status.innerText = "Camera failed ❌";
+        speak("Camera failed");
+        return;
+    }
+
+    status.innerText = "Loading model…";
+    const model = await cocoSsd.load();
+    status.innerText = "Model ready. Detecting…";
+    speak("Obstacle detection started");
+
+    async function loop() {
+        const predictions = await model.detect(video);
+
+        // IF OBJECT FOUND
+        if (predictions.length > 0) {
+            const p = predictions[0];
+
+            let distance = estimateDistance(p.bbox);
+            let txt = p.class + " ahead at " + distance.toFixed(1) + " meters";
+
+            status.innerText = txt;
+
+            if (txt !== lastMessage) {
+                speak(txt);
+                lastMessage = txt;
+            }
+
+        } 
+        // IF NO OBJECT FOUND — NOW IT SPEAKS ALSO ✅
+        else {
+            let noTxt = "No obstacles detected";
+            status.innerText = noTxt;
+
+            if (noTxt !== lastMessage) {
+                speak(noTxt);
+                lastMessage = noTxt;
+            }
+        }
+
+        requestAnimationFrame(loop);
+    }
+    loop();
+}
+
+function goHome() {
+    speak("Going back to home");
+    window.location.href = "inde.html";
+}
+
+startDetection();
+</script>
+
+</body>
+</html>
+
